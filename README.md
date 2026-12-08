@@ -91,6 +91,12 @@ automation:
 ```
 </details>
 
+### Blueprint: deadline reminder
+
+One click imports a ready-made automation that sends a notification at a time you choose when something is due within the next 24 hours:
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnikpottbecker%2Fcourse-bridge%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fcourse_bridge%2Fdeadline_reminder.yaml)
+
 ## AI features
 
 | | |

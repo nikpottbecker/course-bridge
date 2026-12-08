@@ -1,0 +1,51 @@
+blueprint:
+  name: Course Bridge – deadline reminder
+  description: >-
+    Sends a notification at a chosen time when a Moodle deadline or quiz closes within the next 24 hours.
+    Needs the Course Bridge integration.
+  domain: automation
+  source_url: https://github.com/nikpottbecker/course-bridge/blob/main/blueprints/automation/course_bridge/deadline_reminder.yaml
+  input:
+    due_soon:
+      name: Deadline sensor
+      description: The "Deadline within 24 hours" sensor of your Course Bridge entry.
+      selector:
+        entity:
+          filter:
+            - integration: course_bridge
+              domain: binary_sensor
+    notify_action:
+      name: Notify action
+      description: >-
+        Where the reminder goes, e.g. notify.mobile_app_my_phone (your phone with the Home Assistant app)
+        or notify.notify (all notification targets).
+      default: notify.notify
+      selector:
+        text: {}
+    at:
+      name: Time
+      default: "17:00:00"
+      selector:
+        time: {}
+
+triggers:
+  - trigger: time
+    at: !input at
+
+conditions:
+  - condition: state
+    entity_id: !input due_soon
+    state: "on"
+
+actions:
+  - variables:
+      sensor: !input due_soon
+      items: "{{ state_attr(sensor, 'deadlines') or [] }}"
+  - action: !input notify_action
+    data:
+      title: "Due within 24 hours"
+      message: >-
+        {% for d in items %}{{ d.what }}{% if d.course %} ({{ d.course }}){% endif %} – {{ as_timestamp(d.due) | timestamp_custom('%a %H:%M') }}
+        {% endfor %}
+
+mode: single
