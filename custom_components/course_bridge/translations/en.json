@@ -11,7 +11,7 @@
           "token": "Token or token link (only for SSO)"
         },
         "data_description": {
-          "url": "For example https://moodle.school.example (without /login or /my)",
+          "url": "For example moodle.school.example (as in your browser, without /login or /my)",
           "token": "Starts with moodlemobile://token= or is a 32-character code"
         }
       },
@@ -35,6 +35,27 @@
       "already_configured": "This Moodle account is already set up.",
       "reauth_successful": "Logged in again.",
       "wrong_account": "This is a different Moodle account. Add it as a new entry instead."
+    }
+  },
+  "entity": {
+    "calendar": {
+      "deadlines": {
+        "name": "Deadlines"
+      }
+    },
+    "sensor": {
+      "open_assignments": {
+        "name": "Open assignments"
+      },
+      "next_deadline": {
+        "name": "Next deadline"
+      },
+      "unread_notifications": {
+        "name": "Unread notifications"
+      },
+      "new_materials": {
+        "name": "New materials"
+      }
     }
   }
 }

@@ -231,6 +231,20 @@ class CourseTools:
         return clean({"assignments": result, "more_not_shown": max(0, total - 25),
                       "hint": "Grades and teacher feedback are in the notifications."})
 
+    async def deadline_events(self, start: int, end: int) -> list[dict]:
+        """Raw deadlines between two timestamps (calendar events plus quiz closing times), oldest first."""
+        d = await self.m.cached("core_calendar_get_action_events_by_timesort", timesortfrom=start // 300 * 300,
+                                timesortto=end // 300 * 300 + 300, limitnum=50)
+        out = [{"ts": e["timesort"], "what": plain(e["name"]), "course": plain((e.get("course") or {}).get("fullname")),
+                "link": e.get("url"), "uid": f"event-{e.get('id')}"} for e in d["events"] if start <= e["timesort"] <= end]
+        known = {e.get("instance") for e in d["events"] if e.get("modulename") == "quiz"}
+        kn = await self.names()
+        for q in (await self.m.cached("mod_quiz_get_quizzes_by_courses"))["quizzes"]:
+            if q.get("coursemodule") not in known and q["id"] not in known and start <= (q.get("timeclose") or 0) <= end:
+                out.append({"ts": q["timeclose"], "what": "Quiz: " + plain(q["name"]), "course": kn.get(q["course"]),
+                            "link": f"{self.m.url}/mod/quiz/view.php?id={q['coursemodule']}", "uid": f"quiz-{q['id']}"})
+        return sorted(out, key=lambda x: x["ts"])
+
     async def deadlines(self, days_ahead: int = 14) -> dict:
         now = int(time.time())
         end = now + days(days_ahead)

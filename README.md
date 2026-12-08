@@ -4,7 +4,8 @@
 
 <p align="center">
   <b>Ask your Home Assistant assistant about school.</b><br>
-  Course Bridge connects Home Assistant to Moodle™ and lets Assist, Claude, ChatGPT, Gemini or Ollama read courses, assignments and worksheets. Strictly read-only.
+  Course Bridge connects Home Assistant to Moodle™: a deadline calendar and sensors for your dashboard and automations,<br>
+  plus tools that let Assist, Claude, ChatGPT, Gemini or Ollama read courses, assignments and worksheets. Strictly read-only.
 </p>
 
 <p align="center">
@@ -29,7 +30,66 @@
 
 > *"What's new in Moodle?"* · *"What do I have to hand in by Friday?"* · *"Summarise the biology worksheet from yesterday."* · *"What does osmosis mean in the glossary?"* · *"Did the teacher post anything?"*
 
-## Features
+## Two things in one
+
+**🏠 For Home Assistant**: a calendar and sensors, like any other integration. Put deadlines on your dashboard, get a notification when a new worksheet appears, turn the desk lamp red the evening before a deadline.
+
+**🤖 For AI assistants (MCP)**: tools for Assist, Claude, ChatGPT, Gemini and Ollama, and for external MCP clients like Claude Desktop through Home Assistant's MCP Server.
+
+## Entities
+
+| Entity | What it shows | Attributes |
+|---|---|---|
+| `calendar.<site>_deadlines` | All due dates and quiz closing times | course, link |
+| `sensor.<site>_open_assignments` | Number of assignments not submitted yet (due in the next 30 days or overdue up to 14 days) | name, course, due, link |
+| `sensor.<site>_next_deadline` | Time of the next deadline | what, course, link |
+| `sensor.<site>_unread_notifications` | Unread Moodle notifications (new grades, feedback, forum posts) | latest titles |
+| `sensor.<site>_new_materials` | Files, pages and book chapters added in the last 3 days | latest items |
+
+The sensors update once an hour. Reading them never marks anything as read in Moodle.
+
+<details>
+<summary>Example automation: notify about new worksheets</summary>
+
+```yaml
+automation:
+  - alias: "New Moodle material"
+    triggers:
+      - trigger: state
+        entity_id: sensor.my_school_new_materials
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}"
+    actions:
+      - action: notify.mobile_app_phone
+        data:
+          title: "New in Moodle"
+          message: >
+            {% set m = state_attr('sensor.my_school_new_materials', 'latest')[0] %}
+            {{ m.course }}: {{ m.name }}
+```
+</details>
+
+<details>
+<summary>Example automation: reminder the evening before a deadline</summary>
+
+```yaml
+automation:
+  - alias: "Moodle deadline tomorrow"
+    triggers:
+      - trigger: calendar
+        event: start
+        entity_id: calendar.my_school_deadlines
+        offset: "-18:00:00"
+    actions:
+      - action: notify.mobile_app_phone
+        data:
+          title: "Due tomorrow"
+          message: "{{ trigger.calendar_event.summary }} ({{ trigger.calendar_event.description }})"
+```
+</details>
+
+## AI features
 
 | | |
 |---|---|
@@ -45,11 +105,12 @@
 
 ## Integration or app?
 
-Course Bridge comes in two flavours. Most people only need the **integration**.
+Course Bridge comes as an integration and as an app. Most people only need the **integration**; the app adds text recognition for scans and photos.
 
 | | Integration (HACS) | App |
 |---|:---:|:---:|
 | Install | HACS | App store (add this repository) |
+| Calendar and sensors for dashboards and automations | ✅ | ❌ |
 | Works with Assist, Claude, ChatGPT, Gemini, Ollama in Home Assistant | ✅ | ✅ via MCP |
 | Works with external MCP clients (e.g. Claude Desktop) | ✅ via the *MCP Server* integration | ✅ |
 | PDF, Word, PowerPoint, Excel, OpenOffice | ✅ | ✅ |

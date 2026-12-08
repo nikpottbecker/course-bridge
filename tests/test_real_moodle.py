@@ -14,7 +14,8 @@ needs_moodle = pytest.mark.skipif(not URL, reason="no test Moodle (MOODLE_TEST_U
 
 @pytest.fixture
 async def http(socket_enabled):
-    async with httpx.AsyncClient() as c:
+    # IPv4 only: the test framework allows 127.0.0.1, and localhost may resolve to ::1 first
+    async with httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(local_address="0.0.0.0")) as c:
         yield c
 
 

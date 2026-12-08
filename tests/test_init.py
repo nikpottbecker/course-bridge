@@ -43,6 +43,25 @@ async def test_config_flow_and_tools(hass, f):
     assert r["result"]["sections"]
 
 
+async def test_calendar_and_sensors(hass, f):
+    entry = MockConfigEntry(domain=DOMAIN, title="Testschule", unique_id=f"{f.url}#5",
+                            data={"url": f.url, "username": "u", "password": "pw", "token": ""})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    states = {s.entity_id: s for s in hass.states.async_all()}
+    assert states["sensor.testschule_open_assignments"].state.isdigit()
+    assert states["sensor.testschule_unread_notifications"].state.isdigit()
+    assert int(states["sensor.testschule_new_materials"].state) >= 1
+    assert "sensor.testschule_next_deadline" in states and "calendar.testschule_deadlines" in states
+    assert set(f.calls) <= __import__("custom_components.course_bridge.moodle", fromlist=["ALLOWED"]).ALLOWED
+    r = await hass.services.async_call("calendar", "get_events", {"entity_id": "calendar.testschule_deadlines", "duration": {"days": 60}},
+                                       blocking=True, return_response=True)
+    assert [e["summary"] for e in r["calendar.testschule_deadlines"]["events"]] == ["Quiz: Zellen", "Abgabe ist fällig"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_wrong_password_shows_error(hass, f):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(
