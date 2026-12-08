@@ -23,6 +23,16 @@
           "password": "Password",
           "token": "Token or token link (only for SSO)"
         }
+      },
+      "reconfigure": {
+        "title": "Change Moodle address or login",
+        "description": "Use this if your Moodle moved to a new address or you want to log in another way. It must be the same Moodle account.\n\n{message}",
+        "data": {
+          "url": "Moodle address",
+          "username": "Username",
+          "password": "Password",
+          "token": "Token or token link (only for SSO)"
+        }
       }
     },
     "error": {
@@ -34,7 +44,8 @@
     "abort": {
       "already_configured": "This Moodle account is already set up.",
       "reauth_successful": "Logged in again.",
-      "wrong_account": "This is a different Moodle account. Add it as a new entry instead."
+      "wrong_account": "This is a different Moodle account. Add it as a new entry instead.",
+      "reconfigure_successful": "Saved."
     }
   },
   "entity": {

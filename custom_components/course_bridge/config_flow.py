@@ -84,3 +84,29 @@ class CourseBridgeConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(entry, data=data)
         return self.async_show_form(step_id="reauth_confirm", errors=errors, description_placeholders=placeholders,
                                     data_schema=vol.Schema(login_schema(entry.data)))
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the address (for example after the school moved its Moodle) or the way of logging in."""
+        entry = self._get_reconfigure_entry()
+        errors, placeholders = {}, {"message": ""}
+        if user_input is not None:
+            data, errors, extra = await self._check(dict(user_input))
+            placeholders |= extra
+            if not errors:
+                data.pop("site", None)
+                userid = data.pop("userid")
+                # Only the same account may continue under this entry; history and automations stay attached.
+                if str(entry.unique_id or "").rpartition("#")[2] != str(userid):
+                    return self.async_abort(reason="wrong_account")
+                await self.async_set_unique_id(f"{data[CONF_URL]}#{userid}")
+                if any(e.unique_id == self.unique_id and e.entry_id != entry.entry_id
+                       for e in self._async_current_entries(include_ignore=False)):
+                    return self.async_abort(reason="already_configured")
+                if not data.get(CONF_TOKEN):
+                    data[CONF_TOKEN] = ""
+                return self.async_update_reload_and_abort(entry, unique_id=self.unique_id, data=data)
+        defaults = user_input or entry.data
+        return self.async_show_form(
+            step_id="reconfigure", errors=errors, description_placeholders=placeholders,
+            data_schema=vol.Schema({vol.Required(CONF_URL, default=defaults.get(CONF_URL, "")): URL,
+                                    **login_schema(defaults)}))

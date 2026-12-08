@@ -23,6 +23,16 @@
           "password": "Passwort",
           "token": "Token oder Token-Link (nur bei SSO)"
         }
+      },
+      "reconfigure": {
+        "title": "Moodle-Adresse oder Anmeldung ändern",
+        "description": "Nutze das, wenn dein Moodle eine neue Adresse hat oder du dich anders anmelden willst. Es muss dasselbe Moodle-Konto sein.\n\n{message}",
+        "data": {
+          "url": "Moodle-Adresse",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "token": "Token oder Token-Link (nur bei SSO)"
+        }
       }
     },
     "error": {
@@ -34,7 +44,8 @@
     "abort": {
       "already_configured": "Dieses Moodle-Konto ist schon eingerichtet.",
       "reauth_successful": "Erneut angemeldet.",
-      "wrong_account": "Das ist ein anderes Moodle-Konto. Bitte als neuen Eintrag hinzufügen."
+      "wrong_account": "Das ist ein anderes Moodle-Konto. Bitte als neuen Eintrag hinzufügen.",
+      "reconfigure_successful": "Gespeichert."
     }
   },
   "entity": {

@@ -112,3 +112,23 @@ async def test_diagnostics_without_secrets(hass, f, hass_client):
     assert d["moodle_release"] == "4.5" and d["courses"] == 1 and d["counts"]["new_materials_3_days"] >= 1
     for secret in ("geheimname", "'pw'", "good", "127.0.0.1", "Test Kind", "Bio"):
         assert secret not in text
+
+
+async def test_reconfigure_same_account_only(hass, f):
+    entry = MockConfigEntry(domain=DOMAIN, title="Testschule", unique_id=f"{f.url}#5",
+                            data={"url": f.url, "username": "u", "password": "pw", "token": ""})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    r = await entry.start_reconfigure_flow(hass)
+    assert r["step_id"] == "reconfigure"
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"url": f.url, "username": "u", "password": "falsch", "token": ""})
+    assert r["errors"] == {"base": "invalid_auth"}
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"url": f.url + "/", "username": "u", "password": "pw", "token": ""})
+    assert r["type"] == "abort" and r["reason"] == "reconfigure_successful"
+    assert entry.data["password"] == "pw" and entry.unique_id == f"{f.url}#5"
+    other = MockConfigEntry(domain=DOMAIN, unique_id=f"{f.url}#99", data=dict(entry.data))
+    other.add_to_hass(hass)
+    r = await other.start_reconfigure_flow(hass)
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"url": f.url, "username": "u", "password": "pw", "token": ""})
+    assert r["type"] == "abort" and r["reason"] == "wrong_account"

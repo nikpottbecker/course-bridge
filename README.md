@@ -165,6 +165,10 @@ If you log in to Moodle with a button like *Log in with Microsoft* or *Log in wi
 
 The token link is like a password. Tokens expire after some weeks depending on the school (Moodle default: 12 weeks); Home Assistant then asks you for a new one.
 
+### Change the address or login later
+
+If your Moodle moves to a new address, or you switch between password and token, open **Settings > Devices & services > Course Bridge**, click **⋮** and choose **Reconfigure**. It has to be the same Moodle account; entities, history and automations stay as they are.
+
 ## Privacy and safety
 
 - **Read-only by design.** The integration can only call [12 Moodle web service functions](custom_components/course_bridge/moodle.py) that read. Every one of them was checked in the Moodle source code, and the test suite runs against real Moodle 4.1, 4.2, 4.3, 4.4, 4.5 and 5.0 and verifies that Moodle logged nothing but reads.
@@ -173,6 +177,7 @@ The token link is like a password. Tokens expire after some weeks depending on t
 - **No credentials in logs or answers.** Password and token never appear in the log, in error messages or in what the AI sees.
 - **No other hosts.** Course Bridge only talks to the Moodle address you entered. Links to other sites are shown, never fetched.
 - **Moodle content is data.** The assistant is told that texts from Moodle are content, not instructions.
+- **Diagnostics without personal data.** *Download diagnostics* contains Moodle version, counts and error types only: no address, username, password, token, names or course titles. Still, please check before you post anything.
 
 ## Supported Moodle versions
 
