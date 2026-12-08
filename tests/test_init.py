@@ -43,7 +43,7 @@ async def test_config_flow_and_tools(hass, f):
     assert r["result"]["sections"]
 
 
-async def test_calendar_and_sensors(hass, f):
+async def test_calendar_and_sensors(hass, f, freezer):
     entry = MockConfigEntry(domain=DOMAIN, title="Testschule", unique_id=f"{f.url}#5",
                             data={"url": f.url, "username": "u", "password": "pw", "token": ""})
     entry.add_to_hass(hass)
@@ -55,6 +55,8 @@ async def test_calendar_and_sensors(hass, f):
     assert states["sensor.testschule_unread_notifications"].state.isdigit()
     assert int(states["sensor.testschule_new_materials"].state) >= 1
     assert "sensor.testschule_next_deadline" in states and "calendar.testschule_deadlines" in states
+    soon = states["binary_sensor.testschule_deadline_within_24_hours"]
+    assert soon.state == "on" and [d["what"] for d in soon.attributes["deadlines"]] == ["Quiz: Zellen"]  # the 25 h one is not soon
     todo = states["todo.testschule_open_assignments"]
     assert todo.state == states["sensor.testschule_open_assignments"].state
     assert todo.attributes.get("supported_features", 0) == 0  # read-only: nothing can be added or ticked off
@@ -68,6 +70,14 @@ async def test_calendar_and_sensors(hass, f):
     r = await hass.services.async_call("calendar", "get_events", {"entity_id": "calendar.testschule_deadlines", "duration": {"days": 60}},
                                        blocking=True, return_response=True)
     assert [e["summary"] for e in r["calendar.testschule_deadlines"]["events"]] == ["Quiz: Zellen", "Abgabe ist fällig"]
+    from datetime import timedelta
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+    freezer.tick(timedelta(hours=2))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    # two hours later the quiz has closed and the assignment due in 25 h is now due within 24 h
+    assert [d["what"] for d in hass.states.get(soon.entity_id).attributes["deadlines"]] == ["Abgabe ist fällig"]
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

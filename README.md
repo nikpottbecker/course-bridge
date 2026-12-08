@@ -43,6 +43,7 @@
 | `calendar.<site>_deadlines` | All due dates and quiz closing times | course, link |
 | `sensor.<site>_open_assignments` | Number of assignments not submitted yet (due in the next 30 days or overdue up to 14 days) | name, course, due, link |
 | `todo.<site>_open_assignments` | The same open assignments as a to-do list with due dates (read-only: an assignment disappears once it is submitted in Moodle) | |
+| `binary_sensor.<site>_deadline_within_24_hours` | On while a deadline or quiz closes within the next 24 hours | deadlines |
 | `sensor.<site>_next_deadline` | Time of the next deadline | what, course, link |
 | `sensor.<site>_unread_notifications` | Unread Moodle notifications (new grades, feedback, forum posts) | latest titles |
 | `sensor.<site>_new_materials` | Files, pages and book chapters added in the last 3 days | latest items |

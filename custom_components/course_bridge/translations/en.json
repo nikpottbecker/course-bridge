@@ -72,6 +72,11 @@
       "assignments": {
         "name": "Open assignments"
       }
+    },
+    "binary_sensor": {
+      "due_soon": {
+        "name": "Deadline within 24 hours"
+      }
     }
   }
 }

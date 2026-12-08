@@ -23,6 +23,14 @@
       "assignments": {
         "default": "mdi:clipboard-list"
       }
+    },
+    "binary_sensor": {
+      "due_soon": {
+        "default": "mdi:calendar-check",
+        "state": {
+          "on": "mdi:alarm"
+        }
+      }
     }
   }
 }

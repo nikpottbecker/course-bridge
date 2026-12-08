@@ -72,6 +72,11 @@
       "assignments": {
         "name": "Offene Aufgaben"
       }
+    },
+    "binary_sensor": {
+      "due_soon": {
+        "name": "Frist in den nächsten 24 Stunden"
+      }
     }
   }
 }
