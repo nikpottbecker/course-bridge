@@ -26,16 +26,16 @@ def next_deadline(s: Snapshot) -> dict | None:
 
 
 SENSORS = (
-    Description(key="open_assignments", state_class=SensorStateClass.MEASUREMENT, icon="mdi:clipboard-text-clock",
+    Description(key="open_assignments", state_class=SensorStateClass.MEASUREMENT,
                 value=lambda s: len(s.open_assignments),
                 attrs=lambda s: {"assignments": [{k: a.get(k) for k in ("name", "course", "due", "link")} for a in s.open_assignments[:10]]}),
-    Description(key="next_deadline", device_class=SensorDeviceClass.TIMESTAMP, icon="mdi:calendar-alert",
+    Description(key="next_deadline", device_class=SensorDeviceClass.TIMESTAMP,
                 value=lambda s: dt_util.utc_from_timestamp(d["ts"]) if (d := next_deadline(s)) else None,
                 attrs=lambda s: {k: d.get(k) for k in ("what", "course", "link")} if (d := next_deadline(s)) else {}),
-    Description(key="unread_notifications", state_class=SensorStateClass.MEASUREMENT, icon="mdi:bell-badge",
+    Description(key="unread_notifications", state_class=SensorStateClass.MEASUREMENT,
                 value=lambda s: len(s.unread),
                 attrs=lambda s: {"latest": [{k: n.get(k) for k in ("title", "when", "link")} for n in s.unread[:5]]}),
-    Description(key="new_materials", state_class=SensorStateClass.MEASUREMENT, icon="mdi:file-document-plus",
+    Description(key="new_materials", state_class=SensorStateClass.MEASUREMENT,
                 value=lambda s: len(s.new_materials),
                 attrs=lambda s: {"latest": [{k: m.get(k) for k in ("course", "activity", "name")} for m in s.new_materials[:10]]}),
 )

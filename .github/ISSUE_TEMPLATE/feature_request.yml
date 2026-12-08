@@ -1,0 +1,14 @@
+name: Feature request
+description: Suggest something new.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Course Bridge only **reads** from Moodle. Ideas that would submit, post, start quiz attempts or mark anything as read or viewed are out of scope.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and why?
+    validations:
+      required: true

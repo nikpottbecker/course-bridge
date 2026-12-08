@@ -1,0 +1,63 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please never post passwords, tokens, your Moodle address, your name, your school or course content here.**
+        This repository is public. The diagnostics download of the integration (Settings → Devices & services → Course Bridge → ⋮ → Download diagnostics) already leaves all of that out.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Integration (HACS)
+        - App (Model Context Protocol server)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Course Bridge version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: moodle
+    attributes:
+      label: Moodle version (if known)
+      placeholder: "4.5"
+  - type: dropdown
+    id: login
+    attributes:
+      label: How do you log in?
+      options:
+        - Username and password
+        - Token (single sign-on)
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics or log lines
+      description: Check once more that no address, name or token is in it.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed passwords, tokens, addresses, names and course content from this report.
+          required: true
