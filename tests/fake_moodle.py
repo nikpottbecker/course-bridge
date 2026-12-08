@@ -84,6 +84,8 @@ class Fake:
         fake = self
 
         class H(BaseHTTPRequestHandler):
+            timeout = 2  # a client that connects but sends nothing must not block close()
+
             def log_message(self, *a):
                 pass
 
@@ -95,7 +97,9 @@ class Fake:
                 self.send_header("location", "https://anderes.example/login")
                 self.end_headers()
                 self.wfile.write(body)
-        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        class Server(ThreadingHTTPServer):
+            daemon_threads = False  # server_close() then waits for request threads (HA test thread-leak check)
+        self.srv = Server(("127.0.0.1", 0), H)
         self.url = f"http://127.0.0.1:{self.srv.server_port}{sub}"
         self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True)
         self.thread.start()
