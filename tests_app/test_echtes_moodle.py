@@ -15,7 +15,7 @@ import server  # noqa: E402
 
 
 def use(tmp, **opts):
-    server.moodle = client.Moodle({"moodle_url": URL, "benutzername": "schueler", "passwort": "Schueler-Test-1", **opts}, tmp)
+    server.moodle = client.Moodle({"moodle_url": URL, "username": "schueler", "password": "Schueler-Test-1", **opts}, tmp)
     return server.moodle
 
 
@@ -27,36 +27,36 @@ def test_alles_lesbar(tmp_path):
     use(tmp_path)
 
     async def run():
-        assert (await server.status())["verbunden"]
-        kurse = await server.kurse()
+        assert (await server.status())["connected"]
+        kurse = await server.courses()
         assert len(kurse) == 30
-        bio = next(k["kurs_id"] for k in kurse if k["name"] == "Biologie EF")
-        r = await server.ueberblick(3)
-        auf = {a["name"]: a for a in r["aufgaben"]["aufgaben"]}
-        assert auf["Steckbrief Zelle"]["status"].startswith("erledigt") and auf["Protokoll Versuch"]["status"] == "offen"
-        assert [a["titel"] for a in r["ankuendigungen"]["ankuendigungen"]] == ["Hausaufgabe"]
-        assert any("Test Zellen" in f["was"] for f in r["fristen"]["fristen"])
-        acts = {a.get("name"): a for s in (await server.kurs_inhalt(bio))["abschnitte"] for a in s["inhalte"]}
-        assert {"Seite", "Buch", "Verzeichnis", "Link", "Textfeld", "Glossar", "Aufgabe", "Test", "Datei"} <= {a["typ"] for a in acts.values()}
-        assert sorted(f["name"] for f in acts["Buch Zellbiologie"]["dateien"]) == ["Die Zelle", "Zellkern"]
+        bio = next(k["course_id"] for k in kurse if k["name"] == "Biologie EF")
+        r = await server.overview(3)
+        auf = {a["name"]: a for a in r["assignments"]["assignments"]}
+        assert auf["Steckbrief Zelle"]["status"].startswith("done") and auf["Protokoll Versuch"]["status"] == "open"
+        assert [a["title"] for a in r["announcements"]["announcements"]] == ["Hausaufgabe"]
+        assert any("Test Zellen" in f["what"] for f in r["deadlines"]["deadlines"])
+        acts = {a.get("name"): a for s in (await server.course_content(bio))["sections"] for a in s["activities"]}
+        assert {"page", "book", "folder", "link", "text", "glossary", "assignment", "quiz", "file"} <= {a["type"] for a in acts.values()}
+        assert sorted(f["name"] for f in acts["Buch Zellbiologie"]["files"]) == ["Die Zelle", "Zellkern"]
         texts = {}
         for a in acts.values():
-            for f in a.get("dateien") or []:
-                if f.get("datei_id"):
-                    texts[f["name"]] = (await server.datei_lesen(f["datei_id"]))["text"]
+            for f in a.get("files") or []:
+                if f.get("file_id"):
+                    texts[f["name"]] = (await server.read_file(f["file_id"]))["text"]
         assert "Diffusion" in texts["Blatt ä #1.pdf"] and "Gescannte Aufgabe" in texts["Tafel.heic"]
         assert "Membran" in texts["Lernseite Osmose"] and "Zellkern" in texts["Zellkern"]
         assert "Wort | 42" in texts["tabelle.xlsx"] and "Zwei & drei" in texts["text.docx"]
-        g = await server.glossar(bio, "membran")
-        assert [e["begriff"] for e in g[0]["eintraege"]] == ["Osmose"]
-        assert (await server.suche("osmose"))["anzahl"] >= 1
-        assert len((await server.neue_materialien(3, 100))["neu"]) >= 60
-        await server.benachrichtigungen()
+        g = await server.glossary(bio, "membran")
+        assert [e["term"] for e in g[0]["entries"]] == ["Osmose"]
+        assert (await server.search("osmose"))["count"] >= 1
+        assert len((await server.new_materials(3, 100))["new"]) >= 60
+        await server.notifications()
     go(run())
 
 
 def test_falsches_passwort(tmp_path):
-    use(tmp_path, passwort="falsch-falsch")
+    use(tmp_path, password="falsch-falsch")
     for _ in range(2):
-        with pytest.raises(client.MoodleError, match="Passwort falsch"):
-            go(server.kurse())
+        with pytest.raises(client.MoodleError, match="Wrong username"):
+            go(server.courses())

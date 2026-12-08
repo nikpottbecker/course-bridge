@@ -35,4 +35,4 @@ weeks depending on the school (Moodle default: 12 weeks); the status page then t
 - Password and token never appear in the log or in error messages. The AI never sees them.
 - The app only connects to the Moodle address you entered. Links to other sites are shown, never fetched.
 
-The status page and the tool answers of the app are currently in German. The AI answers in your language anyway.
+The status page and the tool answers of the app are in English. The AI answers in your language anyway. The tools have the same names as in the integration (`moodle_overview`, `moodle_read_file`, …).

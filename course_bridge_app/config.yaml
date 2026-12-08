@@ -18,11 +18,11 @@ discovery:
   - mcp
 options:
   moodle_url: ""
-  benutzername: ""
-  passwort: ""
+  username: ""
+  password: ""
   token: ""
 schema:
   moodle_url: str
-  benutzername: str?
-  passwort: password?
+  username: str?
+  password: password?
   token: password?

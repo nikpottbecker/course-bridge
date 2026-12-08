@@ -2,10 +2,10 @@ configuration:
   moodle_url:
     name: Moodle address
     description: For example https://school.example.org
-  benutzername:
+  username:
     name: Username
     description: Your Moodle username
-  passwort:
+  password:
     name: Password
     description: Stays on your Home Assistant. Claude never sees it.
   token:

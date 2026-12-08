@@ -1,7 +1,7 @@
-"""Macht aus Arbeitsblättern Text. Scans und Fotos laufen durch die Texterkennung.
+"""Turns worksheets into text. Scans and photos go through text recognition (OCR).
 
-Jede Funktion bekommt eine Frist (time.monotonic()). Was bis dahin nicht fertig ist, wird beim nächsten
-Aufruf mit ab_seite fortgesetzt, damit kein Werkzeugaufruf das Zeitlimit von Home Assistant reißt.
+Every function gets a deadline (time.monotonic()). What is not done by then continues on the next call
+with start, so that no tool call exceeds Home Assistant's time limit.
 """
 import io
 import re
@@ -16,7 +16,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from client import MoodleError, plain
 
-try:  # HEIC-Fotos vom iPhone
+try:  # HEIC photos from iPhones
     import pillow_heif
     pillow_heif.register_heif_opener()
 except ImportError:  # pragma: no cover
@@ -25,8 +25,8 @@ except ImportError:  # pragma: no cover
 MAX_TEXT, PDF_PAGES, OCR_PAGES = 20000, 15, 3
 IMAGES = ("png", "jpg", "jpeg", "webp", "tif", "tiff", "bmp", "gif", "heic", "heif")
 OFFICE = ("docx", "pptx", "xlsx", "odt", "odp", "ods", "docm", "pptm", "xlsm")
-Image.MAX_IMAGE_PIXELS = 80_000_000  # Schutz vor "Bildbomben"
-BROKEN = "Die Datei ist beschädigt und lässt sich nicht lesen. Bitte in Moodle öffnen."
+Image.MAX_IMAGE_PIXELS = 80_000_000  # protection against "image bombs"
+BROKEN = "The file is damaged and cannot be read. Please open it in Moodle."
 
 
 class OutOfTime(Exception):
@@ -44,37 +44,37 @@ def run(*cmd, deadline, cap=20):
 
 
 def ocr(path, deadline):
-    """Erkennt zuerst die Lage (Scan quer oder kopfüber) und liest dann den Text."""
+    """First detects the orientation (scan sideways or upside down), then reads the text."""
     try:
         osd = run("tesseract", str(path), "-", "--psm", "0", deadline=deadline, cap=6)
         turn = int(re.search(r"Rotate:\s*(\d+)", osd)[1])
         if turn:
             with Image.open(path) as im:
                 im.rotate(-turn, expand=True).save(path)
-    except (subprocess.CalledProcessError, TypeError):  # zu wenig Text für die Lageerkennung
+    except (subprocess.CalledProcessError, TypeError):  # too little text to detect the orientation
         pass
     return run("tesseract", str(path), "-", "-l", "deu+eng+spa", "--psm", "1", deadline=deadline).strip()
 
 
 def scanned(text):
     if not text.strip():
-        return "(Kein Text erkannt. Vermutlich ein Bild, eine Zeichnung oder ein Diagramm: bitte in Moodle ansehen.)"
+        return "(No text recognized. Probably a picture, drawing or diagram: please look at it in Moodle.)"
     return "(per Texterkennung)\n" + text
 
 
 def image(raw, deadline):
-    """Dreht Handyfotos richtig herum, verkleinert sie und liest den Text."""
+    """Turns phone photos the right way up, shrinks them and reads the text."""
     try:
         with Image.open(io.BytesIO(raw)) as im:
             im.seek(0)
             im = ImageOps.exif_transpose(im).convert("L")
     except Image.DecompressionBombError:
-        raise MoodleError("Das Bild ist zu groß für die Texterkennung.") from None
+        raise MoodleError("The picture is too large for text recognition.") from None
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError):
-        raise MoodleError("Das Bild ist beschädigt oder hat ein unbekanntes Format.") from None
+        raise MoodleError("The picture is damaged or has an unknown format.") from None
     if max(im.size) > 2600:
         im.thumbnail((2600, 2600))
-    elif max(im.size) < 1000:  # kleine Bilder liest Tesseract schlecht
+    elif max(im.size) < 1000:  # Tesseract reads small pictures badly
         im = im.resize((im.width * 2, im.height * 2))
     with tempfile.NamedTemporaryFile(suffix=".png") as f:
         im.save(f, "PNG")
@@ -90,12 +90,12 @@ def pdf(raw, start, deadline):
             info = run("pdfinfo", p, deadline=deadline, cap=8)
         except subprocess.CalledProcessError as e:
             if b"password" in e.stderr.lower():
-                raise MoodleError("Die PDF ist mit einem Passwort geschützt. Bitte in Moodle öffnen.") from None
+                raise MoodleError("The PDF is password protected. Please open it in Moodle.") from None
             raise MoodleError(BROKEN) from None
         m = re.search(r"Pages:\s+(\d+)", info)
         pages = int(m[1]) if m else 1
         if start > pages:
-            return "", f"Die Datei hat nur {pages} Seiten."
+            return "", f"The file has only {pages} pages."
         out, done, scans = [], start - 1, 0
         for n in range(start, min(pages, start + PDF_PAGES - 1) + 1):
             if out and deadline - time.monotonic() < 3:
@@ -117,14 +117,14 @@ def pdf(raw, start, deadline):
                 except OutOfTime:
                     if out:
                         break
-                    text = "(Texterkennung für diese Seite dauert zu lange, bitte in Moodle ansehen)"
+                    text = "(Text recognition takes too long for this page, please look at it in Moodle)"
                 except subprocess.SubprocessError:
-                    text = text or "(Seite nicht lesbar, bitte in Moodle ansehen)"
+                    text = text or "(Page not readable, please look at it in Moodle)"
             if out and sum(map(len, out)) + len(text) > MAX_TEXT:
                 break
-            out.append(f"--- Seite {n} von {pages} ---\n{text[:MAX_TEXT]}")
+            out.append(f"--- Page {n} of {pages} ---\n{text[:MAX_TEXT]}")
             done = n
-        return "\n".join(out), f"Weiter mit ab_seite={done + 1}." if done < pages else None
+        return "\n".join(out), f"Continue with start={done + 1}." if done < pages else None
 
 
 def col(ref):
@@ -135,8 +135,8 @@ def col(ref):
 
 
 def sheet(z, limit, deadline):
-    """Tabellen zeilenweise lesen (große Excel-Dateien brauchen sonst viel Speicher und Zeit). Hört auf, sobald
-    `limit` Zeichen da sind oder die Zeit knapp wird."""
+    """Reads sheets row by row (large Excel files need a lot of memory and time otherwise). Stops once
+    `limit` characters are there or time runs short."""
     def local(e):
         return e.tag.rsplit("}", 1)[-1]
 
@@ -157,14 +157,14 @@ def sheet(z, limit, deadline):
                    key=lambda n: int(re.findall(r"\d+", n)[-1]))
     out, size = [], 0
     for i, name in enumerate(names):
-        out.append(f"--- Tabelle {titles[i] if len(titles) == len(names) else i + 1} ---")
+        out.append(f"--- Sheet {titles[i] if len(titles) == len(names) else i + 1} ---")
         for n, row in enumerate(each(name, "row")):
             cells = []
             for c in (e for e in row if local(e) == "c"):
                 v = next((x.text or "" for x in c if local(x) == "v"), "")
                 v = shared[int(v)] if c.get("t") == "s" and v else texts(c) if c.get("t") == "inlineStr" else v
                 at = col(c.get("r"))
-                cells += [""] * max(0, at - len(cells))  # leere Zellen: Spalten bleiben an ihrem Platz
+                cells += [""] * max(0, at - len(cells))  # empty cells: columns stay in place
                 cells.append(v)
             if any(cells):
                 out.append(" | ".join(cells).rstrip(" |"))
@@ -174,13 +174,13 @@ def sheet(z, limit, deadline):
             if n % 500 == 0 and time.monotonic() > deadline:
                 if size <= limit - MAX_TEXT:
                     raise OutOfTime
-                return "\n".join(out) + "\n(Die Tabelle ist sehr groß. Den Rest bitte in Moodle ansehen.)"
+                return "\n".join(out) + "\n(The sheet is very large. Please look at the rest in Moodle.)"
     return "\n".join(out)
 
 
 def word_xml(xml):
-    xml = re.sub(r"(?s)<mc:Fallback>.*?</mc:Fallback>", "", xml)  # Textfelder stehen sonst doppelt drin
-    xml = re.sub(r"(?s)<w:(delText|instrText)\b[^>]*>.*?</w:\1>", "", xml)  # gelöschter Text, Feldbefehle
+    xml = re.sub(r"(?s)<mc:Fallback>.*?</mc:Fallback>", "", xml)  # text boxes would appear twice otherwise
+    xml = re.sub(r"(?s)<w:(delText|instrText)\b[^>]*>.*?</w:\1>", "", xml)  # deleted text, field codes
     xml = re.sub(r"<(w:tab|text:tab)\b[^>]*/>", "\t", xml)
     xml = re.sub(r"<w:br\b[^>]*/>|<text:line-break/>", "<br>", xml)
     return re.sub(r"</w:tc>", " | ", xml)
@@ -189,7 +189,7 @@ def word_xml(xml):
 def office(raw, ext, deadline, limit=10**9):
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         if sum(i.file_size for i in z.infolist()) > 150 * 1024 * 1024:
-            raise MoodleError("Der Inhalt der Datei ist zu groß.")
+            raise MoodleError("The content of the file is too large.")
         if ext.startswith("xls"):
             return sheet(z, limit, deadline)
         if ext.startswith("ppt"):
@@ -204,19 +204,19 @@ def office(raw, ext, deadline, limit=10**9):
             xml = word_xml(z.read(n).decode("utf-8", "replace"))
             text = plain(re.sub(r"</(w:p|a:p|text:p|text:h|w:tr|table:table-row)>", "<br>", xml))
             if ext.startswith("ppt"):
-                text = f"--- Folie {i} ---\n{text}"
+                text = f"--- Slide {i} ---\n{text}"
             elif "notes" in n and text:
-                text = "--- Fußnoten ---\n" + text
+                text = "--- Footnotes ---\n" + text
             parts.append(text)
         text = "\n".join(p for p in parts if p)
-        if len(text) < 300:  # Arbeitsblatt besteht wohl nur aus eingefügten Bildern
+        if len(text) < 300:  # worksheet probably consists only of pasted pictures
             pics = sorted((i for i in z.infolist() if "media/" in i.filename or i.filename.startswith("Pictures/")),
                           key=lambda i: -i.file_size)
             for i in [i for i in pics if i.filename.rsplit(".", 1)[-1].lower() in IMAGES][:OCR_PAGES]:
                 if deadline - time.monotonic() < 3:
                     break
                 try:
-                    text += "\n(Bild, per Texterkennung)\n" + image(z.read(i), deadline)
+                    text += "\n(picture, via text recognition)\n" + image(z.read(i), deadline)
                 except (subprocess.SubprocessError, OutOfTime, MoodleError):
                     pass
         return text
@@ -239,11 +239,11 @@ def decode(raw):
     try:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return raw.decode("cp1252", "replace")  # Textdateien aus Windows
+        return raw.decode("cp1252", "replace")  # text files from Windows
 
 
 def sniff(name, raw):
-    """Dateiart aus Namen, notfalls aus dem Inhalt (Dateien ohne oder mit falscher Endung)."""
+    """File type from the name, or else from the content (files without or with a wrong extension)."""
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if b"%PDF-" in raw[:1024]:
         return "pdf"
@@ -271,10 +271,10 @@ def sniff(name, raw):
 
 
 def read_file(name, raw, start=1, deadline=None):
-    """Gibt (Text, Hinweis) zurück."""
+    """Returns (text, hint)."""
     deadline = deadline or time.monotonic() + 20
     if not raw:
-        raise MoodleError("Die Datei ist leer.")
+        raise MoodleError("The file is empty.")
     ext = sniff(name, raw)
     if ext == "pdf":
         return pdf(raw, start, deadline)
@@ -290,9 +290,9 @@ def read_file(name, raw, start=1, deadline=None):
             try:
                 text = run("antiword", "-m", "UTF-8.txt", f.name, deadline=deadline, cap=10)
             except subprocess.CalledProcessError:
-                raise MoodleError("Diese alte Office-Datei kann ich nicht lesen. Bitte in Moodle öffnen.") from None
+                raise MoodleError("This old Office file cannot be read. Please open it in Moodle.") from None
     elif ext in ("xls", "ppt", "pps"):
-        raise MoodleError(f"Das alte Format .{ext} kann ich nicht lesen. Bitte in Moodle öffnen.")
+        raise MoodleError(f"The old format .{ext} cannot be read. Please open it in Moodle.")
     elif ext in IMAGES:
         text = scanned(image(raw, deadline))
     elif ext in ("html", "htm"):
@@ -304,12 +304,12 @@ def read_file(name, raw, start=1, deadline=None):
     elif ext == "zip":
         try:
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                text = "Das ZIP enthält (einzeln in Moodle öffnen):\n" + "\n".join(
+                text = "The ZIP contains (open them one by one in Moodle):\n" + "\n".join(
                     i.filename for i in z.infolist()[:200] if not i.is_dir())
         except zipfile.BadZipFile:
             raise MoodleError(BROKEN) from None
     else:
-        kind = f"vom Typ .{ext}" if ext else "dieser Art"
-        raise MoodleError(f"Dateien {kind} kann ich nicht lesen. Bitte in Moodle öffnen.")
+        kind = f"of type .{ext}" if ext else "of this kind"
+        raise MoodleError(f"Files {kind} cannot be read. Please open them in Moodle.")
     part = text[(start - 1) * MAX_TEXT:start * MAX_TEXT]
-    return part, f"Weiter mit ab_seite={start + 1}." if len(text) > start * MAX_TEXT else None
+    return part, f"Continue with start={start + 1}." if len(text) > start * MAX_TEXT else None
