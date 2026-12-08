@@ -5,6 +5,7 @@
 1. Bump `version` in `custom_components/course_bridge/manifest.json` (and `course_bridge_app/config.yaml` plus its CHANGELOG if the app changed).
 2. Make sure the **Tests** and **Validate** workflows are green.
 3. Create a GitHub release with the tag `vX.Y.Z` and short release notes. HACS shows these to users.
+   For v1.0.0 the notes are ready in [release-notes-v1.0.0.md](release-notes-v1.0.0.md).
 
 ## One-time steps for the HACS default store
 
