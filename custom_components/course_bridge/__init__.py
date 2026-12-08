@@ -17,7 +17,7 @@ from .llm_api import CourseBridgeAPI
 from .moodle import AuthFailed, Moodle, MoodleError
 from .tools import CourseTools
 
-PLATFORMS = [Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS = [Platform.CALENDAR, Platform.SENSOR, Platform.TODO]
 
 
 @dataclass

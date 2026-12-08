@@ -1,13 +1,28 @@
 {
   "entity": {
     "calendar": {
-      "deadlines": { "default": "mdi:calendar-clock" }
+      "deadlines": {
+        "default": "mdi:calendar-clock"
+      }
     },
     "sensor": {
-      "open_assignments": { "default": "mdi:clipboard-text-clock" },
-      "next_deadline": { "default": "mdi:calendar-alert" },
-      "unread_notifications": { "default": "mdi:bell-badge" },
-      "new_materials": { "default": "mdi:file-document-plus" }
+      "open_assignments": {
+        "default": "mdi:clipboard-text-clock"
+      },
+      "next_deadline": {
+        "default": "mdi:calendar-alert"
+      },
+      "unread_notifications": {
+        "default": "mdi:bell-badge"
+      },
+      "new_materials": {
+        "default": "mdi:file-document-plus"
+      }
+    },
+    "todo": {
+      "assignments": {
+        "default": "mdi:clipboard-list"
+      }
     }
   }
 }

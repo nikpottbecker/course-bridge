@@ -67,6 +67,11 @@
       "new_materials": {
         "name": "Neue Materialien"
       }
+    },
+    "todo": {
+      "assignments": {
+        "name": "Offene Aufgaben"
+      }
     }
   }
 }

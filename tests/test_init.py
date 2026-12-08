@@ -55,6 +55,15 @@ async def test_calendar_and_sensors(hass, f):
     assert states["sensor.testschule_unread_notifications"].state.isdigit()
     assert int(states["sensor.testschule_new_materials"].state) >= 1
     assert "sensor.testschule_next_deadline" in states and "calendar.testschule_deadlines" in states
+    todo = states["todo.testschule_open_assignments"]
+    assert todo.state == states["sensor.testschule_open_assignments"].state
+    assert todo.attributes.get("supported_features", 0) == 0  # read-only: nothing can be added or ticked off
+    items = (await hass.services.async_call("todo", "get_items", target={"entity_id": todo.entity_id},
+                                            blocking=True, return_response=True))[todo.entity_id]["items"]
+    assert len(items) == int(todo.state) and all(i["status"] == "needs_action" and i["uid"].startswith("assign-") for i in items)
+    assert items, "fake Moodle has an open assignment"
+    with pytest.raises(Exception):
+        await hass.services.async_call("todo", "add_item", {"item": "x"}, target={"entity_id": todo.entity_id}, blocking=True)
     assert set(f.calls) <= __import__("custom_components.course_bridge.moodle", fromlist=["ALLOWED"]).ALLOWED
     r = await hass.services.async_call("calendar", "get_events", {"entity_id": "calendar.testschule_deadlines", "duration": {"days": 60}},
                                        blocking=True, return_response=True)
