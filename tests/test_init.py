@@ -98,3 +98,17 @@ async def test_maintenance_retries_later(hass, f):
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_diagnostics_without_secrets(hass, f, hass_client):
+    from pytest_homeassistant_custom_component.components.diagnostics import get_diagnostics_for_config_entry
+    entry = MockConfigEntry(domain=DOMAIN, title="Testschule", unique_id=f"{f.url}#5",
+                            data={"url": f.url, "username": "geheimname", "password": "pw", "token": ""})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    d = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    text = str(d)
+    assert d["moodle_release"] == "4.5" and d["courses"] == 1 and d["counts"]["new_materials_3_days"] >= 1
+    for secret in ("geheimname", "'pw'", "good", "127.0.0.1", "Test Kind", "Bio"):
+        assert secret not in text
