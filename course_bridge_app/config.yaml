@@ -1,0 +1,28 @@
+name: Course Bridge
+description: Reads courses, assignments and worksheets from Moodle, including scans and photos (text recognition). Read-only MCP server.
+version: "1.0.0"
+slug: course_bridge
+url: https://github.com/nikpottbecker/course-bridge
+arch: [amd64, aarch64]
+homeassistant: "2026.12.0"
+startup: application
+boot: auto
+init: true
+hassio_api: true
+ingress: true
+ingress_port: 8098
+watchdog: http://[HOST]:[PORT:8098]/health
+panel_icon: mdi:bridge
+panel_admin: true
+discovery:
+  - mcp
+options:
+  moodle_url: ""
+  benutzername: ""
+  passwort: ""
+  token: ""
+schema:
+  moodle_url: str
+  benutzername: str?
+  passwort: password?
+  token: password?

@@ -1,0 +1,13 @@
+{
+  "domain": "course_bridge",
+  "name": "Course Bridge",
+  "codeowners": ["@nikpottbecker"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/nikpottbecker/course-bridge",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/nikpottbecker/course-bridge/issues",
+  "requirements": ["pypdf==7.3.0"],
+  "version": "1.0.0"
+}

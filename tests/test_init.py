@@ -1,0 +1,81 @@
+"""Setup, config flow and LLM API inside Home Assistant."""
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import Context
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import llm
+
+from custom_components.course_bridge.const import DOMAIN
+
+from .fake_moodle import Fake
+
+
+@pytest.fixture
+def f(socket_enabled, enable_custom_integrations):
+    fake = Fake()
+    yield fake
+    fake.close()
+
+
+def ctx():
+    return llm.LLMContext(platform="test", context=Context(), language="en", assistant="conversation", device_id=None)
+
+
+async def test_config_flow_and_tools(hass, f):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"url": f.url + "/my/", "username": "u", "password": "pw", "token": ""})
+    assert result["type"] is FlowResultType.CREATE_ENTRY and result["title"] == "Testschule"
+    entry = result["result"]
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED and f.logins == 1  # setup reuses the token from the flow
+
+    api = await llm.async_get_api(hass, f"{DOMAIN}-{entry.entry_id}", ctx())
+    names = {t.name for t in api.tools}
+    assert {"moodle_overview", "moodle_read_file", "moodle_glossary"} <= names
+    r = await api.async_call_tool(llm.ToolInput("moodle_courses", {}))
+    assert r["result"][0]["name"] == "Bio & EF"
+    r = await api.async_call_tool(llm.ToolInput("moodle_course_content", {"course_id": 1, "section": "woche 1"}))
+    assert r["result"]["sections"]
+
+
+async def test_wrong_password_shows_error(hass, f):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"url": f.url, "username": "u", "password": "falsch1", "token": ""})
+    assert result["type"] is FlowResultType.FORM and result["errors"] == {"base": "invalid_auth"}
+    assert "Wrong username or password" in result["description_placeholders"]["message"]
+
+
+async def test_missing_login(hass, f):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"url": f.url, "username": "u"})
+    assert result["errors"] == {"base": "missing_login"} and f.logins == 0
+
+
+async def test_changed_password_starts_reauth_once(hass, f):
+    entry = MockConfigEntry(domain=DOMAIN, title="Testschule", unique_id=f"{f.url}#5",
+                            data={"url": f.url, "username": "u", "password": "altes-pw", "token": ""})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR and f.logins == 1
+    flows = hass.config_entries.flow.async_progress()
+    assert flows and flows[0]["context"]["source"] == config_entries.SOURCE_REAUTH
+    result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"], {"username": "u", "password": "pw", "token": ""})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reauth_successful"
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED and entry.data["password"] == "pw"
+
+
+async def test_maintenance_retries_later(hass, f):
+    f.mode = "wartung"
+    entry = MockConfigEntry(domain=DOMAIN, title="Testschule", data={"url": f.url, "username": "u", "password": "pw", "token": ""})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY

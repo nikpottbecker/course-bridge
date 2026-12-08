@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Moodle",
+        "description": "Enter the address you open Moodle with in your browser, then your Moodle username and password. If you log in to Moodle through another site (SSO), leave the password empty and paste a token link instead (see the documentation). Course Bridge only reads: it never submits anything or marks anything as read.\n\n{message}",
+        "data": {
+          "url": "Moodle address",
+          "username": "Username",
+          "password": "Password",
+          "token": "Token or token link (only for SSO)"
+        },
+        "data_description": {
+          "url": "For example https://moodle.school.example (without /login or /my)",
+          "token": "Starts with moodlemobile://token= or is a 32-character code"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in to Moodle again",
+        "description": "Moodle no longer accepts the login for {url}. Course Bridge does not try again by itself, so that your account is not locked.\n\n{message}",
+        "data": {
+          "username": "Username",
+          "password": "Password",
+          "token": "Token or token link (only for SSO)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Login failed: {message}",
+      "cannot_connect": "Cannot connect: {message}",
+      "moodle_error": "{message}",
+      "missing_login": "Enter username and password, or a token."
+    },
+    "abort": {
+      "already_configured": "This Moodle account is already set up.",
+      "reauth_successful": "Logged in again.",
+      "wrong_account": "This is a different Moodle account. Add it as a new entry instead."
+    }
+  }
+}

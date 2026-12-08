@@ -1,0 +1,76 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements_test.txt
+      - run: python -m pytest -q -p no:cacheprovider tests
+
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]  # amd64 and aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app
+        run: docker build --build-arg BUILD_VERSION=ci -t app course_bridge_app && docker image ls app
+      - name: App tests inside the image
+        run: |
+          docker run --rm -e APP_DIR=/app -v "$PWD/tests_app:/tests:ro" app sh -c \
+          "pip install -q pytest==9.1.1 reportlab==5.0.1 && python -m pytest -q -p no:cacheprovider /tests"
+      - name: Start the app and wait until healthy
+        run: |
+          mkdir d && echo '{"moodle_url":""}' > d/options.json
+          docker run -d --name probe -v "$PWD/d:/data" app
+          for i in $(seq 30); do s=$(docker inspect -f '{{.State.Health.Status}}' probe); [ "$s" = healthy ] && break; sleep 2; done
+          docker logs probe
+          test "$(docker inspect -f '{{.State.Health.Status}}' probe)" = healthy
+
+  real-moodle:
+    needs: [integration, app]
+    strategy:
+      fail-fast: false
+      matrix:
+        moodle: ["4.1", "4.2", "4.3", "4.4", "4.5", "5.0"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MOODLE_VERSION: ${{ matrix.moodle }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Start a test Moodle with made-up courses
+        working-directory: tests_app/moodle
+        run: docker compose up -d
+      - run: pip install -r requirements_test.txt
+      - name: Build the app
+        run: docker build -t app course_bridge_app
+      - name: Create test data and check the allowed functions in the Moodle source
+        run: tests_app/moodle/setup.sh
+      - name: Integration against the test Moodle
+        run: MOODLE_TEST_URL=http://localhost:8045 python -m pytest -q -p no:cacheprovider tests/test_real_moodle.py
+      - name: App against the test Moodle
+        run: |
+          docker run --rm --network host -e APP_DIR=/app -e MOODLE_TEST_URL=http://localhost:8045 -v "$PWD/tests_app:/tests:ro" app sh -c \
+          "pip install -q pytest==9.1.1 && python -m pytest -q -p no:cacheprovider /tests/test_echtes_moodle.py"
+      - name: Nothing marked as viewed, nothing created
+        working-directory: tests_app/moodle
+        run: docker compose exec -T moodle php /tmp/m/ereignisse.php
+      - name: Clean up
+        if: always()
+        working-directory: tests_app/moodle
+        run: docker compose down -v

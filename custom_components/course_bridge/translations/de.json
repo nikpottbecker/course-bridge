@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Moodle verbinden",
+        "description": "Gib die Adresse ein, mit der du Moodle im Browser öffnest, dann deinen Moodle-Benutzernamen und dein Passwort. Meldest du dich über eine andere Seite an (SSO), lass das Passwort leer und füge stattdessen einen Token-Link ein (siehe Dokumentation). Course Bridge liest nur: Es gibt nichts ab und markiert nichts als gelesen.\n\n{message}",
+        "data": {
+          "url": "Moodle-Adresse",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "token": "Token oder Token-Link (nur bei SSO)"
+        },
+        "data_description": {
+          "url": "Zum Beispiel https://moodle.schule.example (ohne /login oder /my)",
+          "token": "Beginnt mit moodlemobile://token= oder ist ein 32-stelliger Code"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut bei Moodle anmelden",
+        "description": "Moodle akzeptiert die Anmeldung für {url} nicht mehr. Course Bridge versucht es nicht von selbst erneut, damit dein Konto nicht gesperrt wird.\n\n{message}",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort",
+          "token": "Token oder Token-Link (nur bei SSO)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Anmeldung fehlgeschlagen: {message}",
+      "cannot_connect": "Keine Verbindung: {message}",
+      "moodle_error": "{message}",
+      "missing_login": "Bitte Benutzername und Passwort oder einen Token eingeben."
+    },
+    "abort": {
+      "already_configured": "Dieses Moodle-Konto ist schon eingerichtet.",
+      "reauth_successful": "Erneut angemeldet.",
+      "wrong_account": "Das ist ein anderes Moodle-Konto. Bitte als neuen Eintrag hinzufügen."
+    }
+  }
+}
