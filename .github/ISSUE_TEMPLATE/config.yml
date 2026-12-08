@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Question or idea
-    url: https://github.com/nikpottbecker/course-bridge/discussions
-    about: Ask a question or share an idea.
+  - name: FAQ
+    url: https://github.com/nikpottbecker/course-bridge#faq
+    about: Many questions (grades, SSO, school settings) are answered here.
